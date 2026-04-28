@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BRAIN COMMUNITY - Application Complète</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            primary: '#FF6B35',
+                            secondary: '#004E89',
+                            dark: '#1A1A1A',
+                            light: '#F8FAFC',
+                            accent: '#F9C80E'
+                        }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+        .transition-soft { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .hero-gradient { background: radial-gradient(circle at top right, rgba(255,107,53,0.08), transparent); }
+    </style>
+</head>
+<body class="bg-brand-light text-brand-dark overflow-x-hidden" x-data="brainApp()">
+
+    <!-- MOBILE MENU -->
+    <div x-show="mobileMenu" x-cloak class="fixed inset-0 z-[100] md:hidden">
+        <div class="absolute inset-0 bg-brand-dark/40 backdrop-blur-md" @click="mobileMenu = false"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-4/5 bg-white shadow-2xl p-8 flex flex-col justify-between"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="translate-x-full"
+             x-transition:enter-end="translate-x-0">
+            <div class="space-y-12">
+                <div class="flex items-center justify-between">
+                    <span class="font-black text-brand-primary tracking-tighter">BRAIN NAV</span>
+                    <button @click="mobileMenu = false" class="p-2 bg-gray-50 rounded-full"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <div class="flex flex-col gap-8 text-2xl font-black">
+                    <button @click="view = 'home'; mobileMenu = false" class="text-left flex items-center gap-4 hover:text-brand-primary"><i data-lucide="home" class="w-6 h-6"></i> Accueil</button>
+                    <button @click="view = 'community'; mobileMenu = false" class="text-left flex items-center gap-4 hover:text-brand-primary"><i data-lucide="users" class="w-6 h-6"></i> Communauté</button>
+                    <button @click="view = 'forums'; mobileMenu = false" class="text-left flex items-center gap-4 hover:text-brand-primary"><i data-lucide="message-square" class="w-6 h-6"></i> Forums</button>
+                    <button @click="view = 'courses'; mobileMenu = false" class="text-left flex items-center gap-4 hover:text-brand-primary"><i data-lucide="book-open" class="w-6 h-6"></i> Académie</button>
+                    <button @click="view = 'events'; mobileMenu = false" class="text-left flex items-center gap-4 hover:text-brand-primary"><i data-lucide="calendar" class="w-6 h-6"></i> Événements</button>
+                </div>
+            </div>
+            <button @click="openLearnModal(); mobileMenu = false" class="w-full py-5 bg-brand-primary text-white rounded-2xl font-black text-lg">S'inscrire Maintenant</button>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass border-b border-brand-dark/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer group" @click="view = 'home'">
+                <div class="w-10 h-10 bg-brand-primary rounded-xl flex items-center justify-center font-black text-white text-xl shadow-lg shadow-brand-primary/20 group-hover:rotate-12 transition-transform">B</div>
+                <span class="font-black text-xl tracking-tighter hidden lg:block uppercase">BRAIN COMMUNITY</span>
+            </div>
+            
+            <div class="hidden md:flex items-center gap-8 text-[11px] font-black uppercase tracking-[0.2em] opacity-50">
+                <button @click="view = 'home'" :class="view === 'home' ? 'text-brand-primary opacity-100' : 'hover:text-brand-primary transition-all'">Accueil</button>
+                <button @click="view = 'community'" :class="view === 'community' ? 'text-brand-primary opacity-100' : 'hover:text-brand-primary transition-all'">Communauté</button>
+                <button @click="view = 'forums'" :class="view === 'forums' ? 'text-brand-primary opacity-100' : 'hover:text-brand-primary transition-all'">Forums</button>
+                <button @click="view = 'courses'" :class="view === 'courses' ? 'text-brand-primary opacity-100' : 'hover:text-brand-primary transition-all'">Académie</button>
+                <button @click="view = 'events'" :class="view === 'events' ? 'text-brand-primary opacity-100' : 'hover:text-brand-primary transition-all'">Events</button>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open" class="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-xl hover:bg-gray-100 text-[10px] font-black tracking-widest transition-all uppercase">
+                        <i data-lucide="globe" class="w-3.5 h-3.5"></i> <span x-text="lang"></span>
+                    </button>
+                    <div x-show="open" @click.away="open = false" class="absolute top-full right-0 mt-3 w-40 bg-white rounded-2xl shadow-3xl p-2 border border-brand-dark/5 z-[80]" x-cloak>
+                        <button @click="lang = 'FR'; open = false" class="w-full text-left p-3 hover:bg-brand-light rounded-xl text-[10px] font-black uppercase">Français</button>
+                        <button @click="lang = 'EN'; open = false" class="w-full text-left p-3 hover:bg-brand-light rounded-xl text-[10px] font-black uppercase">English</button>
+                        <button @click="lang = 'ES'; open = false" class="w-full text-left p-3 hover:bg-brand-light rounded-xl text-[10px] font-black uppercase">Español</button>
+                    </div>
+                </div>
+                <button @click="view = 'dashboard'" class="hidden sm:flex items-center gap-2 group p-1 pr-4 bg-white border border-brand-dark/5 rounded-2xl">
+                    <img :src="user.avatar" class="w-9 h-9 rounded-xl border-2 border-white shadow-md object-cover">
+                    <span class="text-[10px] font-black tracking-widest" x-text="user.name.split(' ')[0].toUpperCase()"></span>
+                </button>
+                <button @click="mobileMenu = true" class="md:hidden p-2 bg-gray-50 rounded-xl"><i data-lucide="menu" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-20 min-h-screen hero-gradient">
+
+        <!-- 🏠 HOME -->
+        <template x-if="view === 'home'">
+            <div x-transition class="container mx-auto px-6 py-20 lg:py-32">
+                <div class="flex flex-col lg:flex-row items-center gap-24">
+                    <div class="lg:w-1/2 space-y-8">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 bg-brand-primary/10 text-brand-primary rounded-full text-[10px] font-black uppercase tracking-[0.2em] shadow-sm">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                            The Future of African Community
+                        </div>
+                        <h1 class="text-6xl lg:text-[7rem] font-black leading-[0.9] tracking-tighter" x-text="strings[lang].hero_title"></h1>
+                        <p class="text-xl text-brand-dark/40 font-bold max-w-lg leading-relaxed" x-text="strings[lang].hero_desc"></p>
+                        <div class="flex flex-wrap gap-5 pt-10">
+                            <button @click="openLearnModal()" class="px-10 py-5 bg-brand-primary text-white rounded-[2.2rem] font-black text-xl shadow-2xl shadow-brand-primary/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-4">
+                                <span x-text="strings[lang].start_btn"></span>
+                                <i data-lucide="zap" class="w-6 h-6"></i>
+                            </button>
+                            <button @click="view = 'community'" class="px-10 py-5 bg-white border-2 border-brand-dark/10 text-brand-dark rounded-[2.2rem] font-black text-xl hover:bg-brand-dark/5 transition-all shadow-sm">Rejoindre le Feed</button>
+                        </div>
+                    </div>
+                    <div class="lg:w-1/2 relative">
+                        <div class="absolute -inset-10 bg-brand-primary/10 rounded-full blur-[100px] animate-pulse"></div>
+                        <img src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?q=80&w=2000" class="relative w-full aspect-square object-cover rounded-[4.5rem] shadow-3xl border-8 border-white transform lg:rotate-3 hover:rotate-0 transition-transform duration-1000">
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 🌍 COMMUNITY -->
+        <template x-if="view === 'community'">
+            <div x-transition class="max-w-3xl mx-auto px-6 py-12">
+                <div class="bg-white rounded-[2.8rem] p-10 border border-brand-dark/5 shadow-sm mb-12">
+                    <h2 class="text-3xl font-black mb-8 tracking-tighter">Flux Communautaire</h2>
+                    <div class="flex gap-5">
+                        <img :src="user.avatar" class="w-14 h-14 rounded-2xl object-cover shadow-lg">
+                        <div class="flex-grow space-y-4">
+                            <textarea placeholder="Partagez une idée ou une photo..." class="w-full bg-brand-light p-6 rounded-[1.8rem] outline-none border border-transparent focus:border-brand-primary/10 font-medium text-sm no-scrollbar resize-none h-32"></textarea>
+                            <div class="flex items-center justify-between">
+                                <div class="flex gap-2">
+                                    <button class="p-3 bg-gray-50 rounded-xl text-gray-400 hover:text-brand-primary transition-colors"><i data-lucide="image" class="w-5 h-5"></i></button>
+                                    <button class="p-3 bg-gray-50 rounded-xl text-gray-400 hover:text-brand-primary transition-colors"><i data-lucide="map-pin" class="w-5 h-5"></i></button>
+                                </div>
+                                <button class="px-10 py-4 bg-brand-primary text-white rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-xl shadow-brand-primary/20">Publier Flash</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-8">
+                    <template x-for="post in posts" :key="post.id">
+                        <div class="bg-white rounded-[2.8rem] p-10 border border-brand-dark/5 shadow-sm hover:shadow-2xl transition-all">
+                            <div class="flex items-center justify-between mb-8">
+                                <div class="flex items-center gap-4">
+                                    <img :src="post.author.avatar" class="w-12 h-12 rounded-xl object-cover shadow-sm">
+                                    <div>
+                                        <h4 class="font-black text-sm" x-text="post.author.name"></h4>
+                                        <p class="text-[9px] font-black uppercase text-gray-400 tracking-widest" x-text="post.time"></p>
+                                    </div>
+                                </div>
+                                <button class="p-2 text-gray-300 hover:text-brand-dark"><i data-lucide="more-horizontal" class="w-5 h-5"></i></button>
+                            </div>
+                            <p class="text-brand-dark/70 font-medium leading-[1.8] text-lg mb-8" x-text="post.content"></p>
+                            <template x-if="post.image">
+                                <img :src="post.image" class="w-full rounded-[2.5rem] mb-8 shadow-sm">
+                            </template>
+                            <div class="flex items-center gap-10 pt-8 border-t border-gray-50">
+                                <button class="flex items-center gap-2 text-[10px] font-black text-gray-400 hover:text-brand-primary transition-colors uppercase tracking-widest"><i data-lucide="heart" class="w-4 h-4"></i> <span x-text="post.likes"></span></button>
+                                <button class="flex items-center gap-2 text-[10px] font-black text-gray-400 hover:text-brand-primary transition-colors uppercase tracking-widest"><i data-lucide="message-circle" class="w-4 h-4"></i> <span x-text="post.comments"></span></button>
+                                <button class="ml-auto flex items-center gap-2 text-[10px] font-black text-gray-400 hover:text-brand-primary transition-colors uppercase tracking-widest"><i data-lucide="share" class="w-4 h-4"></i> Share</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- 🎓 ACADÉMIE -->
+        <template x-if="view === 'courses'">
+            <div x-transition class="max-w-7xl mx-auto px-6 py-12">
+                <div class="mb-16">
+                    <h2 class="text-5xl font-black mb-4 tracking-tighter uppercase">Learning Center</h2>
+                    <p class="text-xl font-bold text-brand-dark/30 max-w-2xl leading-relaxed">Devenez un expert certifié grâce à nos parcours intensifs conçus par des leaders du digital.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+                    <template x-for="course in courses" :key="course.id">
+                        <div @click="selectedCourse = course; view = 'courseDetail'" class="bg-white p-2 rounded-[3.5rem] border border-brand-dark/5 shadow-sm hover:shadow-3xl transition-all cursor-pointer group">
+                            <div class="aspect-[4/3] rounded-[3rem] overflow-hidden relative mb-8">
+                                <img :src="course.img" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000">
+                                <div class="absolute inset-0 bg-gradient-to-t from-brand-dark/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <div class="p-6 bg-white rounded-2xl font-black text-xs uppercase tracking-widest text-brand-primary shadow-2xl">Ouvrir le cours</div>
+                                </div>
+                                <div class="absolute top-6 left-6 flex">
+                                    <span class="px-4 py-2 bg-white/90 backdrop-blur-md rounded-full text-[9px] font-black uppercase text-brand-primary tracking-widest shadow-lg" x-text="course.category"></span>
+                                </div>
+                            </div>
+                            <div class="px-8 pb-8">
+                                <h3 class="text-2xl font-black mb-6 leading-tight group-hover:text-brand-primary transition-colors" x-text="course.title"></h3>
+                                <div class="flex items-center justify-between pt-6 border-t border-gray-50 opacity-50">
+                                    <div class="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest">
+                                        <div class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> <span x-text="course.duration"></span></div>
+                                        <div class="flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> <span x-text="course.lessons.length + ' Units'"></span></div>
+                                    </div>
+                                    <i data-lucide="arrow-up-right" class="w-5 h-5 text-brand-primary group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- 📖 DÉTAILS COURS -->
+        <template x-if="view === 'courseDetail'">
+            <div x-transition class="max-w-7xl mx-auto px-6 py-12" x-data="{ currentLessonIdx: 0 }">
+                <button @click="view = 'courses'" class="flex items-center gap-2 text-[10px] font-black text-brand-primary mb-12 bg-white px-6 py-3 rounded-2xl shadow-sm border border-brand-dark/5 hover:scale-105 transition-all">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> RETOUR AU CATALOGUE
+                </button>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-16">
+                    <div class="lg:col-span-2 space-y-10">
+                        <div class="aspect-video bg-brand-dark rounded-[3.5rem] flex items-center justify-center relative overflow-hidden shadow-3xl border-[10px] border-white">
+                            <div class="absolute inset-0 opacity-40 bg-gradient-to-br from-brand-primary to-brand-secondary"></div>
+                            <i data-lucide="play-circle" class="w-24 h-24 text-white relative z-10 cursor-pointer hover:scale-110 transition-transform"></i>
+                            <div class="absolute bottom-10 left-10 glass px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl" x-text="selectedCourse?.lessons[currentLessonIdx]?.title"></div>
+                        </div>
+                        <div class="bg-white rounded-[3.5rem] p-14 border border-brand-dark/5 shadow-sm">
+                            <h1 class="text-5xl font-black mb-10 leading-[1.1] tracking-tighter" x-text="selectedCourse?.title"></h1>
+                            <div class="prose prose-xl max-w-none text-brand-dark/50 font-medium leading-relaxed italic border-l-4 border-brand-primary pl-8">
+                                "Ce programme est conçu pour propulser votre carrière. Chaque leçon est le fruit d'années d'expérience terrain."
+                            </div>
+                            <div class="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-8">
+                                <div class="space-y-1">
+                                    <p class="text-[9px] font-black uppercase text-gray-300 tracking-widest">Niveau</p>
+                                    <p class="text-sm font-black uppercase">Avancé</p>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-[9px] font-black uppercase text-gray-300 tracking-widest">Langue</p>
+                                    <p class="text-sm font-black uppercase">FR/EN</p>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-[9px] font-black uppercase text-gray-300 tracking-widest">Étudiants</p>
+                                    <p class="text-sm font-black uppercase">1.5k +</p>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-[9px] font-black uppercase text-gray-300 tracking-widest">Auteur</p>
+                                    <p class="text-sm font-black uppercase">BRAIN TECH</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <aside class="space-y-10">
+                        <div class="bg-white rounded-[3.5rem] p-10 border border-brand-dark/5 shadow-sm">
+                            <h4 class="text-xl font-black mb-8 tracking-tighter">Votre progression</h4>
+                            <div class="space-y-4">
+                                <template x-for="(lesson, index) in selectedCourse?.lessons" :key="lesson.id">
+                                    <button @click="currentLessonIdx = index" class="w-full flex items-center gap-5 p-5 rounded-[1.8rem] border-2 transition-all text-left group" 
+                                            :class="currentLessonIdx === index ? 'border-brand-primary bg-brand-primary/5' : 'border-transparent hover:bg-gray-50'">
+                                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black transition-all shadow-sm"
+                                             :class="currentLessonIdx === index ? 'bg-brand-primary text-white scale-110 shadow-brand-primary/20' : 'bg-gray-100 text-brand-dark/30 group-hover:bg-white group-hover:text-brand-primary'">
+                                            <i :data-lucide="lesson.type === 'quiz' ? 'help-circle' : 'play'" class="w-5 h-5"></i>
+                                        </div>
+                                        <div class="flex-grow min-w-0">
+                                            <p class="text-[8px] font-black uppercase tracking-widest text-brand-primary opacity-50 mb-1" x-text="lesson.type"></p>
+                                            <p class="text-[13px] font-black truncate tracking-tight" x-text="lesson.title"></p>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="bg-brand-dark rounded-[3.5rem] p-12 text-white relative overflow-hidden group shadow-3xl">
+                            <div class="absolute top-0 right-0 w-48 h-48 bg-brand-primary/20 rounded-full -mr-24 -mt-24 group-hover:scale-150 transition-transform duration-1000"></div>
+                            <i data-lucide="award" class="w-16 h-16 text-brand-primary mb-10"></i>
+                            <h4 class="text-3xl font-black mb-6 tracking-tight leading-tight italic">Accréditation BRAIN</h4>
+                            <p class="text-white/40 text-[11px] leading-relaxed mb-10">Complétez le parcours et téléchargez votre certification mondiale BRAIN.</p>
+                            <button class="w-full py-5 bg-white/10 hover:bg-white hover:text-brand-dark rounded-[1.4rem] font-black text-[10px] uppercase tracking-widest border border-white/10 transition-all">Lancer l'Examen</button>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </template>
+
+        <!-- 🗨️ FORUMS -->
+        <template x-if="view === 'forums'">
+            <div x-transition class="max-w-6xl mx-auto px-6 py-12">
+                <div class="flex flex-col md:flex-row items-end justify-between gap-8 mb-16">
+                    <div>
+                        <h2 class="text-[3.5rem] font-black mb-4 tracking-tighter">BRAIN Forums</h2>
+                        <p class="text-xl font-bold text-brand-dark/40 uppercase tracking-widest text-[10px]">L'espace d'échange entre les esprits brillants.</p>
+                    </div>
+                    <button class="px-10 py-4 bg-brand-dark text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest shadow-2xl hover:scale-105 transition-all">Poser une Question</button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-12">
+                    <div class="lg:col-span-1 space-y-3">
+                        <h4 class="text-[9px] font-black text-brand-primary uppercase tracking-widest mb-6 border-b border-brand-primary/10 pb-4">Espaces thématiques</h4>
+                        <template x-for="cat in forumCategories" :key="cat">
+                            <button class="w-full text-left p-5 rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-white transition-all border border-transparent hover:border-brand-dark/5 shadow-sm" x-text="cat"></button>
+                        </template>
+                    </div>
+                    <div class="lg:col-span-3 space-y-6">
+                        <template x-for="topic in forumTopics" :key="topic.id">
+                            <div class="bg-white p-10 rounded-[2.8rem] border border-brand-dark/5 flex items-center justify-between hover:shadow-3xl transition-all group cursor-pointer shadow-sm">
+                                <div class="flex items-center gap-8">
+                                    <div class="w-16 h-16 bg-brand-light rounded-[1.4rem] flex items-center justify-center text-brand-primary shadow-sm group-hover:bg-brand-primary group-hover:text-white transition-colors">
+                                        <i data-lucide="message-square" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-2xl font-black mb-2 group-hover:text-brand-primary transition-colors tracking-tight" x-text="topic.title"></h4>
+                                        <div class="flex items-center gap-6 text-[10px] uppercase font-black text-gray-400 tracking-widest">
+                                            <span>Par <span class="text-brand-dark" x-text="topic.lastUser"></span></span>
+                                            <span class="opacity-30">|</span>
+                                            <span x-text="topic.replies + ' Contributions'"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-6 h-6 text-gray-200 group-hover:text-brand-primary group-hover:translate-x-2 transition-all"></i>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 📅 EVENTS -->
+        <template x-if="view === 'events'">
+            <div x-transition class="max-w-7xl mx-auto px-6 py-12">
+                <h2 class="text-[4rem] font-black mb-16 tracking-tighter uppercase">Events Hub</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-16">
+                    <div class="bg-white rounded-[4.5rem] group border border-brand-dark/5 overflow-hidden flex flex-col hover:shadow-4xl transition-all shadow-sm">
+                        <div class="aspect-[16/10] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2000" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[1.5s]">
+                            <div class="absolute inset-0 bg-gradient-to-t from-brand-dark/70 to-transparent"></div>
+                            <div class="absolute bottom-10 left-10"><span class="bg-white text-brand-primary text-[10px] font-black px-6 py-2 rounded-full shadow-2xl uppercase tracking-widest">Special Event</span></div>
+                        </div>
+                        <div class="p-14 flex-grow">
+                            <h3 class="text-[2.8rem] font-black mb-8 leading-[1] tracking-tighter">10ème Anniversaire BRAIN COMMUNITY</h3>
+                            <div class="flex flex-wrap gap-10 text-[10px] font-black text-gray-400 mb-12 uppercase tracking-[0.2em]">
+                                <span class="flex items-center gap-4"><i data-lucide="calendar" class="w-6 h-6 text-brand-primary"></i> 15 AOÛT 2026</span>
+                                <span class="flex items-center gap-4"><i data-lucide="map-pin" class="w-6 h-6 text-brand-primary"></i> YAOUNDÉ, CAMEROUN</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-6">
+                                <button @click="openEventReg('10 Ans BRAIN', 'Présentiel')" class="py-5 bg-brand-primary text-white rounded-[1.8rem] font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-brand-primary/30 hover:scale-105 active:scale-95 transition-all">S'inscrire (Local)</button>
+                                <button @click="openEventReg('10 Ans BRAIN', 'En ligne')" class="py-5 bg-brand-secondary text-white rounded-[1.8rem] font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-brand-secondary/30 hover:scale-105 active:scale-95 transition-all">Accès Live Zoom</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-[4.5rem] group border border-brand-dark/5 overflow-hidden flex flex-col hover:shadow-4xl transition-all shadow-sm">
+                        <div class="aspect-[16/10] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=2000" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[1.5s]">
+                            <div class="absolute inset-0 bg-gradient-to-t from-brand-dark/70 to-transparent"></div>
+                            <div class="absolute bottom-10 left-10"><span class="bg-white text-brand-secondary text-[10px] font-black px-6 py-2 rounded-full shadow-2xl uppercase tracking-widest">Tech Workshop</span></div>
+                        </div>
+                        <div class="p-14 flex-grow">
+                            <h3 class="text-[2.8rem] font-black mb-8 leading-[1] tracking-tighter">L'IA de 2026 : Au-delà des Frontières</h3>
+                            <div class="flex flex-wrap gap-10 text-[10px] font-black text-gray-400 mb-12 uppercase tracking-[0.2em]">
+                                <span class="flex items-center gap-4"><i data-lucide="calendar" class="w-6 h-6 text-brand-secondary"></i> 10 MAI 2026</span>
+                                <span class="flex items-center gap-4"><i data-lucide="video" class="w-6 h-6 text-brand-secondary"></i> ONLINE LIVE HUB</span>
+                            </div>
+                            <button @click="openEventReg('Atelier IA', 'En ligne')" class="w-full py-6 bg-brand-dark text-white rounded-[1.8rem] font-black text-[10px] uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-brand-dark/30">Réserver mon ticket gratuit</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 👤 DASHBOARD -->
+        <template x-if="view === 'dashboard'">
+            <div x-transition class="container mx-auto px-6 py-20 max-w-4xl">
+                <div class="bg-white rounded-[4.5rem] p-16 border border-brand-dark/5 shadow-sm text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-32 bg-brand-primary/5"></div>
+                    <div class="relative w-48 h-48 mx-auto mb-10 pt-4">
+                        <img :src="user.avatar" class="w-full h-full rounded-[3rem] object-cover shadow-3xl border-8 border-white group hover:scale-105 transition-transform">
+                        <div class="absolute -bottom-2 -right-2 p-4 bg-brand-primary text-white rounded-[1.5rem] shadow-2xl cursor-pointer hover:rotate-90 transition-transform"><i data-lucide="settings" class="w-7 h-7"></i></div>
+                    </div>
+                    <h2 class="text-[3rem] font-black text-brand-dark tracking-tighter" x-text="user.name"></h2>
+                    <p class="text-brand-primary font-black text-[11px] uppercase tracking-[0.3em] mb-12" x-text="user.role"></p>
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 px-10">
+                        <div class="bg-brand-light p-8 rounded-[2rem] border border-gray-100"><p class="text-3xl font-black">2.4k</p><p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-2">Follower</p></div>
+                        <div class="bg-brand-light p-8 rounded-[2rem] border border-gray-100"><p class="text-3xl font-black">12</p><p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-2">Certifs</p></div>
+                        <div class="bg-brand-light p-8 rounded-[2rem] border border-gray-100"><p class="text-3xl font-black">880</p><p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-2">XP Points</p></div>
+                        <div class="bg-brand-light p-8 rounded-[2rem] border border-gray-100"><p class="text-3xl font-black">152</p><p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-2">Postes</p></div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brand-dark text-white pt-32 pb-16 relative overflow-hidden mt-32">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[500px] bg-brand-primary/5 blur-[150px] rounded-full pointer-events-none"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-16 pb-20 border-b border-white/5">
+                <div class="text-center lg:text-left space-y-6">
+                    <div class="flex items-center justify-center lg:justify-start gap-4">
+                        <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center font-black text-brand-dark text-2xl shadow-xl">B</div>
+                        <span class="text-[1.8rem] font-black tracking-tighter uppercase italic">BRAIN COMMUNITY</span>
+                    </div>
+                    <p class="text-white/40 text-lg max-w-sm font-medium">Bâtir l'excellence, un leader à la fois. Rejoignez l'écosystème du futur.</p>
+                </div>
+                <div class="flex flex-col items-center lg:items-end gap-10">
+                    <a href="https://wa.me/237656502908" target="_blank" class="px-12 py-5 bg-emerald-500/10 text-emerald-500 rounded-[2rem] font-black text-[10px] uppercase tracking-widest flex items-center gap-4 border border-emerald-500/20 hover:bg-emerald-500 hover:text-white transition-all shadow-3xl shadow-emerald-500/10">
+                        <i data-lucide="message-circle" class="w-6 h-6"></i>
+                        Support WhatsApp Direct
+                    </a>
+                    <div class="flex gap-8 opacity-30">
+                        <i data-lucide="instagram" class="w-6 h-6 cursor-pointer hover:text-brand-primary hover:opacity-100 transition-all"></i>
+                        <i data-lucide="twitter" class="w-6 h-6 cursor-pointer hover:text-brand-primary hover:opacity-100 transition-all"></i>
+                        <i data-lucide="facebook" class="w-6 h-6 cursor-pointer hover:text-brand-primary hover:opacity-100 transition-all"></i>
+                    </div>
+                </div>
+            </div>
+            <p class="pt-16 text-center text-[10px] font-black font-mono tracking-[0.5em] opacity-20 uppercase">© 2026 BRAIN COMMUNITY | THE APEX OF INNOVATION</p>
+        </div>
+    </footer>
+
+    <!-- MODALS -->
+    <!-- 📩 REGISTRATION ACADÉMIE -->
+    <div x-show="modals.learn" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-brand-dark/80 backdrop-blur-xl">
+        <div class="bg-white w-full max-w-lg rounded-[3.8rem] p-12 relative shadow-4xl" @click.away="modals.learn = false" x-transition>
+            <button @click="modals.learn = false" class="absolute top-10 right-10 p-4 bg-gray-50 rounded-full hover:rotate-90 transition-all shadow-sm"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="mb-12">
+                <h3 class="text-[2.2rem] font-black mb-1 tracking-tighter">BRAIN Académie</h3>
+                <p class="text-brand-primary text-[10px] font-black uppercase tracking-[0.2em]">Ouverture de votre compte étudiant</p>
+            </div>
+            <form @submit.prevent="submitLearnReg()" class="space-y-6">
+                <div class="space-y-1.5">
+                    <label class="text-[9px] font-black uppercase text-gray-300 ml-4 tracking-widest">Identité complète</label>
+                    <input type="text" x-model="learnForm.name" placeholder="Ex: Elisiane Kom" required class="w-full bg-brand-light p-6 rounded-[1.8rem] outline-none font-bold text-sm focus:bg-white border-2 border-transparent focus:border-brand-primary/10 transition-all shadow-sm">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[9px] font-black uppercase text-gray-300 ml-4 tracking-widest">Email professionnel</label>
+                    <input type="email" x-model="learnForm.email" placeholder="votre@mail.com" required class="w-full bg-brand-light p-6 rounded-[1.8rem] outline-none font-bold text-sm focus:bg-white border-2 border-transparent focus:border-brand-primary/10 transition-all shadow-sm">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[9px] font-black uppercase text-gray-300 ml-4 tracking-widest">Username unique</label>
+                    <input type="text" x-model="learnForm.username" placeholder="elis_237" required class="w-full bg-brand-light p-6 rounded-[1.8rem] outline-none font-bold text-sm focus:bg-white border-2 border-transparent focus:border-brand-primary/10 transition-all shadow-sm">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-[9px] font-black uppercase text-gray-300 ml-4 tracking-widest">Sécurité compte</label>
+                    <input type="password" placeholder="••••••••" required class="w-full bg-brand-light p-6 rounded-[1.8rem] outline-none font-bold text-sm focus:bg-white border-2 border-transparent focus:border-brand-primary/10 transition-all shadow-sm">
+                </div>
+                <button class="w-full py-6 bg-brand-primary text-white font-black rounded-[1.8rem] shadow-3xl shadow-brand-primary/40 hover:scale-[1.02] active:scale-95 transition-all text-sm uppercase tracking-widest mt-6">Accéder aux Cours en Illimité</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 📅 INSCRIPTION EVENT -->
+    <div x-show="modals.event" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-brand-dark/80 backdrop-blur-xl">
+        <div class="bg-white w-full max-w-lg rounded-[3.8rem] p-12 relative shadow-4xl" @click.away="modals.event = false" x-transition>
+            <button @click="modals.event = false" class="absolute top-10 right-10 p-4 bg-gray-50 rounded-full hover:rotate-90 transition-all shadow-sm"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <div class="mb-12">
+                <h3 class="text-[2.2rem] font-black mb-1 tracking-tighter italic" x-text="eventData.title"></h3>
+                <p class="text-brand-primary text-[10px] font-black uppercase tracking-[0.2em]" x-text="'Modalité : ' + eventData.type"></p>
+            </div>
+            <form @submit.prevent="submitEventReg()" class="space-y-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" x-model="regForm.fname" placeholder="Prénom" required class="w-full bg-brand-light p-6 rounded-[1.6rem] outline-none font-bold text-sm">
+                    <input type="text" x-model="regForm.lname" placeholder="Nom" required class="w-full bg-brand-light p-6 rounded-[1.6rem] outline-none font-bold text-sm">
+                </div>
+                <input type="tel" x-model="regForm.phone" placeholder="WhatsApp Number" required class="w-full bg-brand-light p-6 rounded-[1.6rem] outline-none font-bold text-sm">
+                <input type="email" x-model="regForm.email" placeholder="Mail ID" required class="w-full bg-brand-light p-6 rounded-[1.6rem] outline-none font-bold text-sm">
+                <button class="w-full py-6 bg-brand-secondary text-white font-black rounded-[1.8rem] shadow-3xl shadow-brand-secondary/40 hover:scale-[1.02] active:scale-95 transition-all text-sm uppercase tracking-widest mt-6">Valider ma place</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function brainApp() {
+            return {
+                view: 'home',
+                lang: 'FR',
+                mobileMenu: false,
+                selectedCourse: null,
+                modals: { event: false, learn: false },
+                eventData: { title: '', type: '' },
+                regForm: { fname: '', lname: '', phone: '', email: '' },
+                learnForm: { name: '', email: '', username: '' },
+                
+                user: {
+                    name: 'Elisiane Kom',
+                    role: 'BRAIN LEAD FOUNDER',
+                    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=1974',
+                    bio: 'Engagée dans l\'éducation de masse et la transformation technologique des esprits en Afrique. BRAIN est notre héritage.'
+                },
+
+                posts: [
+                    { id: 1, author: { name: 'Dr. Amina Diallo', avatar: 'https://i.pravatar.cc/100?u=amina' }, content: 'L\'Afrique ne sera pas spectatrice de la révolution AI. Nous formons aujourd\'hui les pionniers de demain à BRAIN Académie.', time: 'À l\'instant', likes: 2150, comments: 450, image: null },
+                    { id: 2, author: { name: 'Kofi Mensah', avatar: 'https://i.pravatar.cc/100?u=kofi' }, content: 'Notre dernier workshop sur la cybersécurité était incroyable. Prêt pour la suite ?', time: 'Il y a 6 heures', likes: 980, comments: 120, image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=2000' }
+                ],
+
+                forumCategories: ['Leadership Masterclass', 'AI & Futurisme', 'Entrepreneuriat 237', 'Mentorat', 'Questions Flash'],
+                
+                forumTopics: [
+                    { id: 101, title: 'Comment lever des fonds pour son projet innovant ?', lastUser: 'Samuel E.', replies: 1540 },
+                    { id: 102, title: 'IA: Opportunité ou risque pour l\'emploi local ?', lastUser: 'Sonia B.', replies: 890 },
+                    { id: 103, title: 'Review: Le dernier livre sur le Management Agile', lastUser: 'Marc D.', replies: 45 }
+                ],
+
+                courses: [
+                    {
+                        id: 1,
+                        title: 'IA Générative : Maîtrise Totale',
+                        category: 'TECH & FUTURE',
+                        duration: '32 Heures',
+                        img: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=2000',
+                        lessons: [
+                            { id: 1, title: 'Architecture des LLMs modernes', type: 'vidéo' },
+                            { id: 2, title: 'Stratégies de Prompt Expert', type: 'vidéo' },
+                            { id: 3, title: 'IA et Éthique Africaine', type: 'lecture' },
+                            { id: 4, title: 'Quiz Final de Certification', type: 'quiz' }
+                        ]
+                    },
+                    {
+                        id: 2,
+                        title: 'Leadership de l\'Ère Digitale',
+                        category: 'STRATÉGIE',
+                        duration: '18 Heures',
+                        img: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=2000',
+                        lessons: [
+                            { id: 1, title: 'Visions et Valeurs du Leader', type: 'vidéo' },
+                            { id: 2, title: 'Intelligence Émotionnelle en Team', type: 'vidéo' },
+                            { id: 3, title: 'Gestion Agile des Crises', type: 'lecture' },
+                            { id: 4, title: 'Examen de Validation Lead', type: 'quiz' }
+                        ]
+                    },
+                    {
+                        id: 3,
+                        title: 'Entreprendre à partir de Zéro',
+                        category: 'BUSINESS',
+                        duration: '22 Heures',
+                        img: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=2000',
+                        lessons: [
+                            { id: 1, title: 'Identification d\'opportunités', type: 'vidéo' },
+                            { id: 2, title: 'Business Model Canvas Profond', type: 'vidéo' },
+                            { id: 3, title: 'Financement et Pitching', type: 'lecture' }
+                        ]
+                    }
+                ],
+
+                strings: {
+                    FR: { hero_title: 'Unissons nos Talents, Bâtissons la Suite.', hero_desc: 'BRAIN COMMUNITY est l\'épicentre de l\'excellence digitale et du leadership en Afrique. Apprenez, collaborez, rayonnez.', start_btn: 'Démarrer l\'Expérience' },
+                    EN: { hero_title: 'Unite Talents, Build the Future.', hero_desc: 'BRAIN COMMUNITY is the heart of digital excellence and leadership in Africa. Learn, collaborate, shine.', start_btn: 'Begin Experience' },
+                    ES: { hero_title: 'Unimos Talentos, Construimos el Futuro.', hero_desc: 'BRAIN COMMUNITY es el epicentro de la excelencia digital y el liderazgo en África. Aprende, colabora, resplandece.', start_btn: 'Iniciar Experiencia' }
+                },
+
+                init() {
+                    const notifyIcons = () => this.$nextTick(() => window.lucide && lucide.createIcons());
+                    this.$watch('view', notifyIcons);
+                    this.$watch('selectedCourse', notifyIcons);
+                    this.$watch('mobileMenu', (v) => v && notifyIcons());
+                    this.$watch('modals', notifyIcons, { deep: true });
+                },
+
+                openLearnModal() {
+                    this.modals.learn = true;
+                },
+
+                openEventReg(title, type) {
+                    this.eventData = { title, type };
+                    this.modals.event = true;
+                },
+
+                submitEventReg() {
+                    const body = `REQUÊTE D'INSCRIPTION ÉVÉNEMENT\n------------------------------\nTitre: ${this.eventData.title}\nModalité: ${this.eventData.type}\nNom: ${this.regForm.fname} ${this.regForm.lname}\nWhatsApp: ${this.regForm.phone}\nEmail: ${this.regForm.email}\n------------------------------\nEnregistré via STANDALONE APP le ${new Date().toLocaleString()}`;
+                    window.location.href = `mailto:elisianekom9@gmail.com?subject=Inscription BRAIN Hub&body=${encodeURIComponent(body)}`;
+                    alert('Félicitations ! Votre inscription est générée. Envoyez l\'email pour finaliser.');
+                    this.modals.event = false;
+                },
+
+                submitLearnReg() {
+                    const adminBody = `NOUVEL ÉTUDIANT ACADÉMIE\n---------------------\nNom Complet: ${this.learnForm.name}\nEmail: ${this.learnForm.email}\nUsername: ${this.learnForm.username}\n---------------------\nApprouvez l'accès via le Dashboard Admin.`;
+                    window.location.href = `mailto:elisianekom9@gmail.com?subject=Inscription Académie BRAIN&body=${encodeURIComponent(adminBody)}`;
+                    alert('Bienvenue ' + this.learnForm.name + ' ! Un email de réception automatique a été envoyé à ' + this.learnForm.email + '. Accès académique ouvert.');
+                    this.modals.learn = false;
+                    this.view = 'courses';
+                }
+            }
+        }
+        
+        window.onload = () => window.lucide && lucide.createIcons();
+    </script>
+</body>
+</html>
